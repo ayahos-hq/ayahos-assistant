@@ -518,6 +518,11 @@ v1_router.include_router(providers_management_router, tags=["providers"])
 # Canonical API surface is versioned under /v1
 app.include_router(v1_router)
 
+# Alias for the current frontend (goblin-assistant monorepo), which
+# prefixes every backend path with /api/v1: serve the same v1 surface
+# under /api as well, so /api/v1/* resolves to the /v1/* routes.
+app.include_router(v1_router, prefix="/api")
+
 # Version 2 scaffold (additive, pre-GA)
 v2_router.include_router(chat_router_v2, tags=["chat"])
 v2_router.include_router(routing_router_v2, tags=["routing"])
@@ -577,3 +582,4 @@ async def list_model_routes() -> dict[str, Any]:
                 }
             )
     return {"routes": routes, "count": len(routes)}
+
