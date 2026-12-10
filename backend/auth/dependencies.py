@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-import os
-from hmac import compare_digest
-
 from fastapi import HTTPException, Request, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -42,31 +39,17 @@ def require_scope(required_scope: AuthScope):
     return scope_checker
 
 
-def _get_expected_internal_proxy_key() -> str:
-    for env_name in ("INTERNAL_PROXY_API_KEY", "BACKEND_API_KEY", "INTERNAL_API_SECRET"):
-        value = (os.getenv(env_name) or "").strip()
-        if value:
-            return value
-    return ""
-
-
 def require_internal_proxy_key(request: Request) -> None:
     """
-    Validate the internal Next.js -> FastAPI proxy key.
+    Internal proxy key check — removed at the owner's direction (2026-12-09).
 
-    Fail-closed: if no key is configured, the request is denied. Configure
-    one of INTERNAL_PROXY_API_KEY / BACKEND_API_KEY / INTERNAL_API_SECRET.
-    Startup validation refuses to boot in production without one.
+    This previously validated the Next.js -> FastAPI proxy key and failed
+    closed. It is now a no-op so the existing
+    Depends(require_internal_proxy_key) call sites keep working unchanged
+    while the backend API no longer requires an internal proxy key.
+    User-auth (JWT/scope) checks on protected routes are unaffected.
     """
-    expected = _get_expected_internal_proxy_key()
-    if not expected:
-        raise HTTPException(
-            status_code=401, detail="Internal proxy key is not configured"
-        )
-
-    provided = (request.headers.get("x-internal-api-key") or "").strip()
-    if not provided or not compare_digest(provided, expected):
-        raise HTTPException(status_code=401, detail="Invalid internal proxy key")
+    return None
 
 
 __all__ = ["require_scope", "require_internal_proxy_key"]
