@@ -16,6 +16,28 @@ from ..licensing import get_license_validator, LicenseTier
 logger = logging.getLogger("goblin_assistant")
 
 
+def _bearer_jwt_claims(request: Request):
+    """Return validated app-JWT claims if the request carries one, else None.
+
+    App-issued JWTs (from /auth/login) authenticate end users; license keys
+    authenticate API consumers. The two credential types are disjoint: a JWT
+    is never a license key, so license validation must not reject it — route
+    dependencies enforce the JWT's scopes instead.
+    """
+    auth_header = request.headers.get("authorization") or ""
+    if not auth_header.startswith("Bearer "):
+        return None
+    token = auth_header[7:]
+    if token.count(".") != 2:
+        return None
+    try:
+        from ..auth_service import get_auth_service
+
+        return get_auth_service().validate_access_token(token)
+    except Exception:
+        return None
+
+
 def _middleware_order_debug_enabled() -> bool:
     return (os.getenv("MIDDLEWARE_ORDER_DEBUG", "0") or "").strip().lower() in {
         "1",
@@ -60,6 +82,21 @@ class LicenseEnforcementMiddleware(BaseHTTPMiddleware):
 
         # Get API key from various sources
         api_key = self._extract_api_key(request)
+
+        # App-issued JWTs authenticate end users and are not license keys;
+        # let them through to the route dependencies, which enforce scopes.
+        if _bearer_jwt_claims(request):
+            tier = self.validator.default_tier
+            tier_config = self.validator.get_tier_config(tier)
+            request.state.license_tier = tier
+            request.state.license_config = tier_config
+            request.state.license_key = "jwt"
+            response = await call_next(request)
+            response.headers["X-License-Tier"] = tier.value
+            response.headers["X-Rate-Limit-Per-Minute"] = str(
+                tier_config["requests_per_minute"]
+            )
+            return response
 
         # Validate license
         is_valid, tier, error = self.validator.validate_license(api_key)
