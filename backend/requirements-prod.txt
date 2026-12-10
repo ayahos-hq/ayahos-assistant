@@ -21,6 +21,8 @@ aiohttp>=3.11.0
 # Database
 python-dotenv>=1.1.0
 sqlalchemy>=2.0.40
+greenlet>=3.0.0
+asyncpg>=0.29.0
 alembic>=1.16.0
 psycopg2-binary>=2.9.10
 supabase>=1.0.0
