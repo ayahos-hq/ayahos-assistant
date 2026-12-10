@@ -32,7 +32,7 @@ def get_chat_routing_service(db: Session = Depends(get_db)) -> RoutingService:
     Chat completion flow expects a routing service that returns a provider + model
     decision. Use the legacy (DB-backed) RoutingService, not the unified compat layer.
     """
-    return RoutingService(db, _ROUTING_ENCRYPTION_KEY)
+    return RoutingService(db=db, encryption_key=_ROUTING_ENCRYPTION_KEY)
 
 __all__ = [
     "get_auth_service",

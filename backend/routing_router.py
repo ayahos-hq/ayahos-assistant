@@ -32,7 +32,7 @@ def get_routing_service(db: Session = Depends(get_db)) -> RoutingService:
     """Dependency to get routing service instance."""
     global routing_service
     if routing_service is None:
-        routing_service = RoutingService(db, ROUTING_ENCRYPTION_KEY)
+        routing_service = RoutingService(db=db, encryption_key=ROUTING_ENCRYPTION_KEY)
     return routing_service
 
 

@@ -88,6 +88,7 @@ class RoutingConfig:
         adapter_registry = {
             "openai": OpenAIAdapter,
             "openai-fallback": OpenAIAdapter,
+            "groq": OpenAIAdapter,  # Groq is OpenAI-compatible
             "anthropic": AnthropicAdapter,
             "grok": GrokAdapter,
             "deepseek": DeepSeekAdapter,

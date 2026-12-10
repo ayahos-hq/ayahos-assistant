@@ -35,6 +35,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
     providers: list[dict[str, Any]] = [
         {
             "name": "openai",
+            "capabilities": ["chat", "embeddings", "vision"],
             "api_key": _env("OPENAI_API_KEY"),
             "base_url": "",
             "models": ["gpt-4", "gpt-4-turbo", "gpt-3.5-turbo"],
@@ -42,6 +43,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
         },
         {
             "name": "anthropic",
+            "capabilities": ["chat", "vision"],
             "api_key": _env("ANTHROPIC_API_KEY"),
             "base_url": "",
             "models": ["claude-3-opus", "claude-3-sonnet", "claude-3-haiku"],
@@ -49,6 +51,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
         },
         {
             "name": "gemini",
+            "capabilities": ["chat", "vision"],
             "api_key": _env("GEMINI_API_KEY"),
             "base_url": "",
             "models": ["gemini-pro", "gemini-pro-vision"],
@@ -56,13 +59,20 @@ def _provider_seed_data() -> list[dict[str, Any]]:
         },
         {
             "name": "groq",
+            "capabilities": ["chat"],
             "api_key": _env("GROQ_API_KEY"),
-            "base_url": "",
-            "models": ["llama2-70b-4096", "mixtral-8x7b-32768"],
+            "base_url": "https://api.groq.com/openai/v1",
+            "models": [
+                "openai/gpt-oss-120b",
+                "openai/gpt-oss-20b",
+                "qwen/qwen3.8-27b",
+                "allam-2-7b",
+            ],
             "enabled": True,
         },
         {
             "name": "deepseek",
+            "capabilities": ["chat"],
             "api_key": _env("DEEPSEEK_API_KEY"),
             "base_url": "",
             "models": ["deepseek-chat", "deepseek-coder"],
@@ -70,6 +80,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
         },
         {
             "name": "azure_openai",
+            "capabilities": ["chat", "embeddings", "vision"],
             "api_key": azure_api_key,
             "base_url": azure_base_url,
             "models": ["gpt-4o", "gpt-4.1", "gpt-4-turbo", "gpt-3.5-turbo"],
@@ -77,6 +88,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
         },
         {
             "name": "aliyun",
+            "capabilities": ["chat"],
             "api_key": aliyun_api_key,
             "base_url": aliyun_base_url,
             "models": [
@@ -89,6 +101,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
         },
         {
             "name": "siliconeflow",
+            "capabilities": ["chat"],
             "api_key": siliconeflow_api_key,
             "base_url": "",
             "models": ["Qwen2-72B-Instruct"],
@@ -96,6 +109,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
         },
         {
             "name": "moonshot",
+            "capabilities": ["chat"],
             "api_key": _env("MOONSHOT_API_KEY"),
             "base_url": "",
             "models": ["moonshot-v1-8k", "moonshot-v1-32k"],
@@ -103,6 +117,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
         },
         {
             "name": "fireworks",
+            "capabilities": ["chat"],
             "api_key": _env("FIREWORKS_API_KEY"),
             "base_url": "",
             "models": ["accounts/fireworks/models/llama-v2-7b-chat"],
@@ -110,6 +125,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
         },
         {
             "name": "elevenlabs",
+            "capabilities": ["tts"],
             "api_key": _env("ELEVENLABS_API_KEY"),
             "base_url": "",
             "models": ["eleven_monolingual_v1"],
@@ -117,6 +133,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
         },
         {
             "name": "datadog",
+            "capabilities": [],
             "api_key": _env("DATADOG_API_KEY"),
             "base_url": "",
             "models": [],
@@ -124,6 +141,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
         },
         {
             "name": "netlify",
+            "capabilities": [],
             "api_key": _env("NETLIFY_API_KEY"),
             "base_url": "",
             "models": [],
@@ -138,6 +156,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
         providers.append(
             {
                 "name": "ollama_gcp",
+            "capabilities": ["chat"],
                 "api_key": gcp_api_key,
                 "base_url": ollama_gcp_url,
                 "models": [
@@ -154,6 +173,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
         providers.append(
             {
                 "name": "llamacpp_gcp",
+            "capabilities": ["chat"],
                 "api_key": gcp_api_key,
                 "base_url": llamacpp_gcp_url,
                 "models": [
@@ -169,6 +189,7 @@ def _provider_seed_data() -> list[dict[str, Any]]:
     providers.append(
         {
             "name": "tinylama",
+            "capabilities": ["chat"],
             "api_key": "",
             "base_url": "",
             "models": ["tinylama-1.1b-chat"],
@@ -200,6 +221,9 @@ def _upsert_provider(db: Session, provider_data: dict[str, Any]) -> Provider:
             provider.api_key_encrypted = encrypted_api_key
         provider.base_url = provider_data.get("base_url", provider.base_url)
         provider.models = provider_data.get("models", provider.models)
+        provider.capabilities = provider_data.get(
+            "capabilities", provider.capabilities
+        )
         provider.enabled = provider_data.get("enabled", provider.enabled)
         provider.display_name = provider_data["name"].capitalize()
         provider.is_active = provider.enabled

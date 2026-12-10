@@ -17,7 +17,7 @@ class EnhancedRoutingService(RoutingService):
     """Enhanced routing service with advanced decision factors."""
 
     def __init__(self, db: Session, encryption_key: str):
-        super().__init__(db, encryption_key)
+        super().__init__(db=db, encryption_key=encryption_key)
 
         # Time-based weights
         self.time_weights = {
