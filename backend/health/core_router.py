@@ -23,13 +23,26 @@ try:
 except ImportError:
     challenge_store_available = False
 
-# Import session cache for health checks
+# Import session cache for health checks. The ladder mirrors the import
+# styles used across this codebase: depending on how the app was launched
+# (backend.* package vs top-level modules), a single relative import can
+# fail even though the module itself is present.
 try:
     from ..cache.session_cache import get_session_cache
 
     session_cache_available = True
 except ImportError:
-    session_cache_available = False
+    try:
+        from cache.session_cache import get_session_cache
+
+        session_cache_available = True
+    except ImportError:
+        try:
+            from backend.cache.session_cache import get_session_cache
+
+            session_cache_available = True
+        except ImportError:
+            session_cache_available = False
 
 router = APIRouter()
 
@@ -41,6 +54,37 @@ class ComprehensiveHealthResponse(BaseModel):
     timestamp: str
     environment: str
     components: dict[str, object]
+
+
+def _iter_route_paths(routes, prefix: str = ""):
+    """Yield full paths for every route in a FastAPI/Starlette route tree.
+
+    Current FastAPI versions register include_router() calls lazily as
+    _IncludedRouter placeholders instead of flattening sub-router routes
+    into app.routes, so a flat scan of app.routes misses nearly every
+    endpoint. Expand those placeholders (and Starlette Mounts) recursively,
+    composing prefixes along the way.
+    """
+    for route in routes or []:
+        path = getattr(route, "path", None)
+        if path:
+            yield prefix + path
+
+        ctx = getattr(route, "include_context", None)
+        sub = getattr(route, "original_router", None)
+        if sub is None and ctx is not None:
+            sub = getattr(ctx, "included_router", None)
+        if sub is not None:
+            # Sub-route paths already carry the included router's own
+            # prefix (and its ancestors'); only the prefix given at the
+            # include site is missing from them.
+            sub_prefix = prefix + (getattr(ctx, "prefix", "") or "")
+            yield from _iter_route_paths(getattr(sub, "routes", []), sub_prefix)
+            continue
+
+        subroutes = getattr(route, "routes", None)
+        if subroutes and path:
+            yield from _iter_route_paths(subroutes, prefix + path)
 
 
 @router.get("/", response_model=ComprehensiveHealthResponse)
@@ -104,17 +148,34 @@ async def comprehensive_health_check(  # noqa: C901
         }
         checks["status"] = "unhealthy"
 
-    # Session Cache check
+    # Session Cache check. The cache has an in-memory fallback (same policy
+    # as the challenge store above): in-memory in production counts as
+    # degraded, not unhealthy — the cache works, it just isn't shared
+    # across instances.
     if session_cache_available:
         try:
             session_cache = get_session_cache()
             cache_health = session_cache.health_check()
+            cache_store_type = cache_health.get(
+                "store_type", getattr(session_cache, "store_type", "unknown")
+            )
+            if not cache_health["available"]:
+                cache_status = "unhealthy"
+            elif cache_store_type == "in_memory" and settings.is_production:
+                cache_status = (
+                    "degraded" if settings.instance_count <= 1 else "unhealthy"
+                )
+            else:
+                cache_status = "healthy"
 
             checks["components"]["session_cache"] = {
-                "status": "healthy" if cache_health["available"] else "degraded",
+                "status": cache_status,
+                "store_type": cache_store_type,
                 "memory_used": cache_health.get("memory_used", "unknown"),
                 "session_cache_ttl": cache_health.get("session_cache_ttl", "unknown"),
             }
+            if cache_status == "unhealthy":
+                checks["status"] = "unhealthy"
 
         except Exception as e:
             checks["components"]["session_cache"] = {
@@ -152,19 +213,18 @@ async def comprehensive_health_check(  # noqa: C901
         except ImportError:  # pragma: no cover - fallback for tests/import contexts
             from main import app  # type: ignore
 
+        all_paths = list(_iter_route_paths(app.routes))
         auth_routes = [
-            r
-            for r in app.routes
-            if hasattr(r, "path")
-            and (
-                str(r.path).startswith("/v1/auth")
-                or str(r.path).startswith("/auth")  # legacy/non-versioned
-            )
+            p
+            for p in all_paths
+            if p.startswith("/v1/auth")
+            or p.startswith("/api/v1/auth")
+            or p.startswith("/auth")  # legacy/non-versioned
         ]
         checks["components"]["auth_routes"] = {
             "status": "healthy" if len(auth_routes) > 0 else "unhealthy",
             "count": len(auth_routes),
-            "routes": [r.path for r in auth_routes[:5]],  # Show first 5 routes
+            "routes": auth_routes[:5],  # Show first 5 routes
         }
         if len(auth_routes) == 0:
             checks["status"] = "unhealthy"

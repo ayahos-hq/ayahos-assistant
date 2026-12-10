@@ -7,18 +7,40 @@ for frequently accessed session data.
 
 import json
 import os
+import time
 from typing import Optional, Any
 import redis
 
 
 class RedisSessionCache:
-    """Redis-backed session cache for storing temporary session data."""
+    """Session cache with a Redis backend and an in-memory fallback.
+
+    When no Redis server is reachable the cache still functions against a
+    process-local TTL store (the same fallback pattern as the challenge
+    store), so single-instance deployments keep a working session cache.
+    """
 
     def __init__(self):
         # Initialize Redis connection
         self.redis_client = self._init_redis()
         self.key_prefix = "session:"
         self.default_ttl = int(os.getenv("SESSION_CACHE_TTL", "1800"))  # 30 minutes
+        # In-memory fallback: cache_key -> (expires_at, json_value)
+        self._memory: dict[str, tuple[float, str]] = {}
+
+    @property
+    def store_type(self) -> str:
+        return "redis" if self.redis_client else "in_memory"
+
+    def _memory_get(self, cache_key: str) -> Optional[str]:
+        entry = self._memory.get(cache_key)
+        if entry is None:
+            return None
+        expires_at, value = entry
+        if expires_at < time.time():
+            self._memory.pop(cache_key, None)
+            return None
+        return value
 
     def _init_redis(self) -> Optional[redis.Redis]:
         """Initialize Redis connection."""
@@ -47,10 +69,11 @@ class RedisSessionCache:
 
     def get(self, session_id: str, key: str) -> Optional[Any]:
         """Get a value from session cache."""
-        if not self.redis_client:
-            return None
-
         cache_key = f"{self.key_prefix}{session_id}:{key}"
+        if not self.redis_client:
+            value = self._memory_get(cache_key)
+            return json.loads(value) if value else None
+
         try:
             value = self.redis_client.get(cache_key)
             return json.loads(value) if value else None
@@ -61,12 +84,16 @@ class RedisSessionCache:
         self, session_id: str, key: str, value: Any, ttl: Optional[int] = None
     ) -> bool:
         """Set a value in session cache."""
-        if not self.redis_client:
-            return False
-
         cache_key = f"{self.key_prefix}{session_id}:{key}"
+        json_value = json.dumps(value)
+        if not self.redis_client:
+            self._memory[cache_key] = (
+                time.time() + (ttl or self.default_ttl),
+                json_value,
+            )
+            return True
+
         try:
-            json_value = json.dumps(value)
             return bool(
                 self.redis_client.setex(cache_key, ttl or self.default_ttl, json_value)
             )
@@ -75,10 +102,10 @@ class RedisSessionCache:
 
     def delete(self, session_id: str, key: str) -> bool:
         """Delete a value from session cache."""
-        if not self.redis_client:
-            return False
-
         cache_key = f"{self.key_prefix}{session_id}:{key}"
+        if not self.redis_client:
+            return self._memory.pop(cache_key, None) is not None
+
         try:
             return bool(self.redis_client.delete(cache_key))
         except Exception:
@@ -87,7 +114,11 @@ class RedisSessionCache:
     def clear_session(self, session_id: str) -> int:
         """Clear all cached data for a session."""
         if not self.redis_client:
-            return 0
+            pattern_prefix = f"{self.key_prefix}{session_id}:"
+            keys = [k for k in self._memory if k.startswith(pattern_prefix)]
+            for k in keys:
+                del self._memory[k]
+            return len(keys)
 
         try:
             # Use SCAN to find all keys for this session
@@ -110,18 +141,25 @@ class RedisSessionCache:
     def health_check(self) -> dict:
         """Check cache health."""
         if not self.redis_client:
-            return {"available": False, "error": "Redis not configured"}
+            # The in-memory fallback is a working cache (single-instance).
+            return {
+                "available": True,
+                "store_type": "in_memory",
+                "memory_used": f"{len(self._memory)} entries",
+                "session_cache_ttl": self.default_ttl,
+            }
 
         try:
             self.redis_client.ping()
             info = self.redis_client.info("memory")
             return {
                 "available": True,
+                "store_type": "redis",
                 "memory_used": info.get("used_memory_human", "unknown"),
                 "session_cache_ttl": self.default_ttl,
             }
         except Exception as e:
-            return {"available": False, "error": str(e)}
+            return {"available": False, "store_type": "redis", "error": str(e)}
 
 
 # Global session cache instance
