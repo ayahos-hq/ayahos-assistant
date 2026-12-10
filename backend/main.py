@@ -4,7 +4,7 @@ import logging
 from contextlib import asynccontextmanager
 from typing import Any, List
 from urllib.parse import quote
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 # Initialize monitoring first (before other imports)
@@ -503,6 +503,30 @@ v1_router.include_router(support_router, tags=["support"])
 v1_router.include_router(account_router, tags=["account"])
 v1_router.include_router(orchestrator_router, tags=["orchestrator"])  # Multi-cloud AI orchestration
 v1_router.include_router(providers_management_router, tags=["providers"])
+
+# Frontend simple-chat alias: the web app's /api/generate proxy posts to
+# /api/chat expecting {ok, result: {text}, provider, model}. Delegate to the
+# same generate pipeline as /api/generate and reshape the result. Defined
+# here (not in the frozen v1 api_router module) alongside the /api prefix
+# alias below.
+@v1_router.post("/api/chat", tags=["api"])
+async def frontend_simple_chat(request: GenerateRequest, req: Request):
+    service_request = request
+    if not service_request.model or service_request.model == "llama2":
+        service_request = service_request.model_copy(
+            update={"model": "openai/gpt-oss-20b"}
+        )
+    result = await _generate_service.generate_completion(
+        request=service_request,
+        correlation_id=getattr(req.state, "request_id", None),
+    )
+    return {
+        "ok": True,
+        "result": {"text": result.get("content", "")},
+        "provider": result.get("provider"),
+        "model": result.get("model"),
+    }
+
 
 # Canonical API surface is versioned under /v1
 app.include_router(v1_router)
