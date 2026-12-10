@@ -571,10 +571,10 @@ _PROVIDER_CONFIGS: Dict[str, Dict[str, Any]] = {
         "url": "https://api.groq.com/openai/v1/chat/completions",
         "style": "openai",
         "models": {
-            "greeting": "llama-3.1-8b-instant",
-            "lightweight": "llama-3.1-8b-instant",
-            "default": "llama-3.3-70b-versatile",
-            "complex": "llama-3.3-70b-versatile",
+            "greeting": "openai/gpt-oss-20b",
+            "lightweight": "openai/gpt-oss-20b",
+            "default": "openai/gpt-oss-120b",
+            "complex": "openai/gpt-oss-120b",
         },
     },
     "openai": {
