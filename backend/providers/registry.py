@@ -179,7 +179,7 @@ class ProviderRegistry:
         # OpenAI-compatible providers — reuse OpenAIProvider with their base URLs
         if provider_id == "deepseek":
             return ("openai", "OpenAIProvider")
-        if provider_id == "grok":
+        if provider_id in ("grok", "groq"):
             return ("openai", "OpenAIProvider")
         if provider_id == "moonshot":
             return ("openai", "OpenAIProvider")

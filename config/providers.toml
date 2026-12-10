@@ -116,3 +116,16 @@ display_name = "Aliyun Model Server"
 is_active = true
 requires_env = [ "ALIYUN_MODEL_SERVER_URL",]
 _description = "Aliyun-hosted model server endpoint. Runtime endpoint is read from ALIYUN_MODEL_SERVER_URL."
+
+[providers.groq]
+endpoint = "https://api.groq.com/openai/v1"
+api_key_env = "GROQ_API_KEY"
+priority_tier = 1
+capabilities = [ "chat", "completions", "code-generation",]
+models = [ "openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b", "allam-2-7b",]
+cost_score = 0.1
+default_timeout_ms = 30000
+rate_limit_per_min = 60
+display_name = "Groq"
+is_active = true
+_description = "Groq free-tier inference (OpenAI-compatible). Key from GROQ_API_KEY."

@@ -597,7 +597,7 @@ def build_provider_attempts(
                     "Content-Type": "application/json",
                 },
                 json={
-                    "model": "llama-3.1-8b-instant",
+                    "model": "openai/gpt-oss-20b",
                     "messages": context.messages,
                     "max_tokens": context.req_max_tokens,
                 },
@@ -609,7 +609,7 @@ def build_provider_attempts(
                 "content": content,
                 "response": content,
                 "usage": data.get("usage", {}),
-                "model": data.get("model", "llama-3.1-8b-instant"),
+                "model": data.get("model", "openai/gpt-oss-20b"),
                 "provider": "groq",
                 "finish_reason": data["choices"][0].get("finish_reason", "stop"),
             }
