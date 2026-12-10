@@ -27,11 +27,13 @@ except ImportError:
 # styles used across this codebase: depending on how the app was launched
 # (backend.* package vs top-level modules), a single relative import can
 # fail even though the module itself is present.
+_session_cache_import_error: str | None = None
 try:
     from ..cache.session_cache import get_session_cache
 
     session_cache_available = True
-except ImportError:
+except ImportError as exc:
+    _session_cache_import_error = f"{type(exc).__name__}: {exc}"
     try:
         from cache.session_cache import get_session_cache
 
@@ -187,6 +189,7 @@ async def comprehensive_health_check(  # noqa: C901
         checks["components"]["session_cache"] = {
             "status": "unhealthy",
             "error": "Session cache not available",
+            "import_error": _session_cache_import_error,
         }
         checks["status"] = "unhealthy"
 
