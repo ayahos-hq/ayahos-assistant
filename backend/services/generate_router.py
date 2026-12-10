@@ -19,6 +19,27 @@ ollama_router = APIRouter(prefix="/api", tags=["generate"])
 models_router = APIRouter(prefix="/models", tags=["models"])
 
 
+@ollama_router.post("/chat")
+async def ollama_chat(request: GenerateRequest, req: Request, response: Response):
+    """Simple-chat alias used by the web frontend's /api/generate proxy.
+
+    The frontend posts {messages, model?, provider?} to /api/v1/api/chat and
+    expects a SimpleChatResponse {ok, result: {text}, provider, model}.
+    Delegate to the same generate pipeline and reshape its result.
+    """
+    result = await generate_completion(
+        request=request,
+        correlation_id=getattr(req.state, "request_id", None),
+        response=response,
+    )
+    return {
+        "ok": True,
+        "result": {"text": result.get("content", "")},
+        "provider": result.get("provider"),
+        "model": result.get("model"),
+    }
+
+
 @ollama_router.post("/generate")
 async def ollama_generate(request: GenerateRequest, req: Request, response: Response):
     """Generate completion using default provider routing.
