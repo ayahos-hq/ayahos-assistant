@@ -25,7 +25,7 @@ class TestRoutingService:
         """Create routing service with mocked dependencies."""
         # Use a valid Fernet key for testing
         test_key = "zK5sJCSNGUiCNBmYzvmzUDVemPOUZYKUdZFpJPH2hbk="
-        service = RoutingService(mock_db, test_key)
+        service = RoutingService(db=mock_db, encryption_key=test_key)
 
         # Mock the routing manager - use Mock for sync methods
         service.routing_manager = Mock()

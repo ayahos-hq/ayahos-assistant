@@ -78,7 +78,17 @@ class RoutingService:
         Note:
             Provide either db or async_db. If both provided, async_db takes precedence.
         """
-        # Support both sync and async sessions
+        # Support both sync and async sessions. Guard against the historical
+        # bug: callers passed (db, encryption_key) positionally, so the key
+        # string landed in async_db and every query failed much later with
+        # AttributeError: 'str' object has no attribute 'execute'.
+        for _name, _value in (("db", db), ("async_db", async_db)):
+            if isinstance(_value, (str, bytes)):
+                raise TypeError(
+                    f"{_name} must be a database session, got a string; "
+                    "pass sessions by keyword (db=... / async_db=...) and "
+                    "the key as encryption_key=..."
+                )
         if async_db is not None:
             self.async_db = async_db
             self.db = None  # Don't use sync session if async is provided
