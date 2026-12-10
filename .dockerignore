@@ -70,7 +70,6 @@ deploy.log
 *.pid
 *.db
 !backend/alembic/
-backend/cache/
 backend/htmlcov/
 backend/alembic/versions/*.pyc
 backend/goblin_assistant.db
