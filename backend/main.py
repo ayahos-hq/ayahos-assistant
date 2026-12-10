@@ -178,21 +178,10 @@ async def validate_startup_configuration():
                 "credentials may be exposed to any origin."
             )
 
-        # C2: require_internal_proxy_key fails closed at request time; in
-        # production a missing key would 401 the frontend proxy, so refuse
-        # to boot until one is configured.
-        if settings.is_production and not any(
-            (os.getenv(name) or "").strip()
-            for name in (
-                "INTERNAL_PROXY_API_KEY",
-                "BACKEND_API_KEY",
-                "INTERNAL_API_SECRET",
-            )
-        ):
-            raise RuntimeError(
-                "INTERNAL_PROXY_API_KEY (or BACKEND_API_KEY / INTERNAL_API_SECRET) "
-                "must be set in production: internal proxy auth fails closed"
-            )
+        # C2 removed (2026-12-09, owner's direction): the internal proxy
+        # key requirement was dropped, so production no longer refuses to
+        # boot when INTERNAL_PROXY_API_KEY / BACKEND_API_KEY /
+        # INTERNAL_API_SECRET are unset. See auth/dependencies.py.
 
     except ImportError:
         issues.append("Configuration system not available")
