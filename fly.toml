@@ -1,5 +1,5 @@
 
-app = "goblin-backend"
+app = "ayah-backend"
 primary_region = "iad"
 
 [build]

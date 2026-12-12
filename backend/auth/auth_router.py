@@ -264,19 +264,11 @@ async def get_current_user(
     auth_service: JWTAuthService = Depends(get_auth_service),
 ):
     """Get current user information."""
-    payload = auth_service.validate_token(credentials.credentials)
+    payload = auth_service.validate_access_token(credentials.credentials)
     if not payload:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
-    user_id = payload.get("sub")
-    if isinstance(user_id, str):
-        try:
-            import uuid
-
-            user_id = uuid.UUID(user_id)
-        except Exception:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-    user = db.query(User).filter(User.id == user_id).first()
+    user = auth_service.resolve_user(db, payload)
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 

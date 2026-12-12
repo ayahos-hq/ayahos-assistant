@@ -16,7 +16,7 @@ def update_database_password(new_password):
     content = env_file.read_text()
     
     # Pattern to match DATABASE_URL
-    pattern = r'(DATABASE_URL=postgresql://postgres\.dhxoowakvmobjxsffpst:)([^@]+)(@aws-0-us-west-2\.pooler\.supabase\.com:6543/postgres)'
+    pattern = r'(DATABASE_URL=postgresql://postgres\.pygtftsbbfgqaxfcgxgt:)([^@]+)(@aws-0-us-west-2\.pooler\.supabase\.com:6543/postgres)'
     
     # Replace password
     new_content = re.sub(pattern, rf'\g<1>{new_password}\g<3>', content)
@@ -58,7 +58,7 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Usage: python update_db_password.py <new_password>")
         print("\nGet your password from:")
-        print("https://supabase.com/dashboard/project/dhxoowakvmobjxsffpst/settings/database")
+        print("https://supabase.com/dashboard/project/pygtftsbbfgqaxfcgxgt/settings/database")
         sys.exit(1)
     
     new_password = sys.argv[1]

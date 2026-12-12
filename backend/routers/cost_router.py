@@ -21,11 +21,7 @@ def get_current_user(
     if not claims:
         raise HTTPException(status_code=401, detail="Invalid token")
 
-    user_id = claims.get("sub")
-    if not user_id:
-        raise HTTPException(status_code=401, detail="Invalid token")
-
-    user = db.query(User).filter(User.id == user_id).first()
+    user = auth_service.resolve_user(db, claims)
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
 
