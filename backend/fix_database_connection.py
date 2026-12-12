@@ -26,7 +26,7 @@ class DatabaseFixer:
         self.project_root = Path(__file__).parent.parent.parent.parent
         self.backend_dir = self.project_root / "apps" / "goblin-assistant" / "backend"
         self.env_file = self.backend_dir / ".env"
-        self.supabase_project_id = "dhxoowakvmobjxsffpst"
+        self.supabase_project_id = "pygtftsbbfgqaxfcgxgt"
 
     def run_command(
         self, cmd: str, capture_output: bool = False
@@ -217,7 +217,7 @@ EOF'''
 
         # Update DATABASE_URL
         # Current format: DATABASE_URL=sqlite:///test.db
-        # New format: DATABASE_URL=postgresql://postgres.dhxoowakvmobjxsffpst:[PASSWORD]@aws-0-us-east-1.pooler.supabase.com:6543/postgres
+        # New format: DATABASE_URL=postgresql://postgres.pygtftsbbfgqaxfcgxgt:[PASSWORD]@aws-0-us-east-1.pooler.supabase.com:6543/postgres
 
         old_pattern = r"DATABASE_URL=sqlite:///test\.db"
         new_database_url = f"postgresql://postgres.{self.supabase_project_id}:{password}@aws-0-us-east-1.pooler.supabase.com:6543/postgres"

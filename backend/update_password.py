@@ -21,8 +21,8 @@ def update_password():
         
         # Replace the DATABASE_URL line
         import re
-        pattern = r'(DATABASE_URL=postgresql://postgres\.dhxoowakvmobjxsffpst:)[^@]+(@aws-0-us-west-2\.pooler\.supabase\.com:6543/postgres)'
-        new_url = f'postgresql://postgres.dhxoowakvmobjxsffpst:{new_password}@aws-0-us-west-2.pooler.supabase.com:6543/postgres'
+        pattern = r'(DATABASE_URL=postgresql://postgres\.pygtftsbbfgqaxfcgxgt:)[^@]+(@aws-0-us-west-2\.pooler\.supabase\.com:6543/postgres)'
+        new_url = f'postgresql://postgres.pygtftsbbfgqaxfcgxgt:{new_password}@aws-2-us-east-1.pooler.supabase.com:6543/postgres'
         replacement = f'\\1{new_password}\\2'
         
         if re.search(pattern, content):
@@ -41,7 +41,7 @@ def update_password():
     print("\n🧪 Testing database connection...")
     try:
         from sqlalchemy import create_engine, text
-        engine = create_engine(f'postgresql://postgres.dhxoowakvmobjxsffpst:{new_password}@aws-0-us-west-2.pooler.supabase.com:6543/postgres')
+        engine = create_engine(f'postgresql://postgres.pygtftsbbfgqaxfcgxgt:{new_password}@aws-2-us-east-1.pooler.supabase.com:6543/postgres')
         with engine.connect() as conn:
             result = conn.execute(text('SELECT 1'))
             print("✅ Database connection successful!")

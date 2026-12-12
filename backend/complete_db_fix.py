@@ -26,7 +26,7 @@ def update_env_file(new_password):
     content = env_file.read_text()
     
     # Replace the DATABASE_URL
-    pattern = r'(DATABASE_URL=postgresql://postgres\.dhxoowakvmobjxsffpst:)[^@]+(@aws-0-us-west-2\.pooler\.supabase\.com:6543/postgres)'
+    pattern = r'(DATABASE_URL=postgresql://postgres\.pygtftsbbfgqaxfcgxgt:)[^@]+(@aws-0-us-west-2\.pooler\.supabase\.com:6543/postgres)'
     replacement = f'\\1{new_password}\\2'
     
     if re.search(pattern, content):
@@ -42,7 +42,7 @@ def test_connection(password):
     """Test the database connection"""
     try:
         from sqlalchemy import create_engine, text
-        url = f'postgresql://postgres.dhxoowakvmobjxsffpst:{password}@aws-0-us-west-2.pooler.supabase.com:6543/postgres'
+        url = f'postgresql://postgres.pygtftsbbfgqaxfcgxgt:{password}@aws-2-us-east-1.pooler.supabase.com:6543/postgres'
         engine = create_engine(url)
         with engine.connect() as conn:
             result = conn.execute(text('SELECT version()'))
@@ -63,8 +63,8 @@ def main():
     
     # Step 1: Open browser
     print("📱 Step 1: Opening Supabase Dashboard")
-    print("   Go to: https://supabase.com/dashboard/project/dhxoowakvmobjxsffpst/settings/database")
-    run_command("open 'https://supabase.com/dashboard/project/dhxoowakvmobjxsffpst/settings/database'")
+    print("   Go to: https://supabase.com/dashboard/project/pygtftsbbfgqaxfcgxgt/settings/database")
+    run_command("open 'https://supabase.com/dashboard/project/pygtftsbbfgqaxfcgxgt/settings/database'")
     print("   ✅ Browser opened")
     print()
     

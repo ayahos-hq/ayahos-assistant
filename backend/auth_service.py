@@ -159,7 +159,53 @@ class JWTAuthService:
         payload = self.validate_token(token)
         if payload and payload.get("type") == "access":
             return payload
+        # The web frontend signs in with Supabase Auth and sends the Supabase
+        # access token here; verify it against Supabase and normalize claims.
+        try:
+            try:
+                from backend.auth.supabase_tokens import verify_supabase_token
+            except ImportError:
+                from .auth.supabase_tokens import verify_supabase_token
+            claims = verify_supabase_token(token)
+        except Exception:
+            claims = None
+        if claims:
+            claims["scopes"] = get_scopes_for_role(UserRole.USER)
+            return claims
         return None
+
+    def resolve_user(self, db: Session, claims: Dict[str, Any]):
+        """Return the local User for validated claims, provisioning Supabase
+        users on first sight (matched by id, then by verified email)."""
+        import uuid
+
+        user_id = claims.get("sub")
+        try:
+            user_uuid = uuid.UUID(str(user_id))
+        except Exception:
+            return None
+        user = db.query(User).filter(User.id == user_uuid).first()
+        if user:
+            return user
+        if claims.get("auth_provider") != "supabase":
+            return None
+        email = (claims.get("email") or "").strip().lower()
+        if not email:
+            return None
+        existing = db.query(User).filter(User.email == email).first()
+        if existing:
+            return existing
+        user = User(
+            id=user_uuid,
+            email=email,
+            name=claims.get("name"),
+            password_hash=None,
+            role="user",
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        return user
 
     def validate_refresh_token(self, token: str) -> Optional[str]:
         """Validate a refresh token and return user_id if valid.
