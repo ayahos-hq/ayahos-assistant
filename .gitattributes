@@ -1,0 +1,4 @@
+# Shell scripts must keep LF endings: CRLF breaks the shebang in Linux
+# containers (exec fails with "No such file or directory" for /bin/bash\r)
+# when the repo is cloned/deployed from Windows.
+*.sh text eol=lf
