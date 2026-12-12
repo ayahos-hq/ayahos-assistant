@@ -1,18 +1,18 @@
-# GoblinOS Assistant
+# Ayah Assistant
 
-Canonical repository for GoblinOS Assistant.
+Canonical repository for Ayah Assistant.
 
-GoblinOS Assistant is a multi-provider, privacy-first AI gateway and orchestration platform with a full-stack implementation (Next.js + FastAPI).
+Ayah Assistant is a multi-provider, privacy-first AI gateway and orchestration platform with a full-stack implementation (Next.js + FastAPI).
 
 What is stored about you, for how long, and how to delete it: [docs/privacy.md](docs/privacy.md).
 
 ## Value proposition
 
-GoblinOS Assistant centralizes model access, routing, and reliability controls so teams can ship AI features faster without vendor lock-in.
+Ayah Assistant centralizes model access, routing, and reliability controls so teams can ship AI features faster without vendor lock-in.
 
 ## Screenshots
 
-![GoblinOS Assistant landing page](docs/images/hero.webp)
+![Ayah Assistant landing page](docs/images/hero.webp)
 ![Chat workflow interface](docs/images/feature-01.webp)
 ![Settings and provider controls](docs/images/feature-02.webp)
 
