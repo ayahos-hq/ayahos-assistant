@@ -274,14 +274,17 @@ async def get_current_user(
 
     role_value = user.role.value if hasattr(user.role, "value") else user.role
 
-    return {
-        "id": user.id,
+    profile = {
+        "id": str(user.id),
         "email": user.email,
         "name": user.name,
         "role": role_value,
         "created_at": user.created_at,
         "updated_at": user.updated_at,
     }
+    # Success envelope for API consumers (live-auth smoke, SDK), with the
+    # flat profile fields kept for existing callers.
+    return {"success": True, "data": profile, **profile}
 
 
 async def cleanup_expired_challenges() -> int:
